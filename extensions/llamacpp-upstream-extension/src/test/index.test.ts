@@ -895,6 +895,41 @@ describe('llamacpp_extension', () => {
   })
 
   describe('load', () => {
+    it('sends only the explicitly selected machine-local executable on a new load', async () => {
+      extension['ensureCoreIsReady'] = vi.fn().mockResolvedValue(undefined)
+      const model = 'org/test-model'
+      const session = { model_id: model, pid: 123, port: 3000, api_key: 'fixture' }
+      const selected = 'C:\\Local Engines\\llama-server.exe'
+      const get = vi.mocked(localStorage.getItem)
+      get.mockImplementation((key) => key === 'atomic_llamacpp_upstream_custom_executable' ? selected : null)
+      vi.mocked(invoke).mockResolvedValue({ session, created: true })
+      const managedProbe = vi.fn(async () => false)
+      extension['isConfiguredBackendInstalled'] = managedProbe
+      extension['modelFilePaths'] = vi.fn(async () => [])
+      const imported = { exePath: 'C:\\untrusted.exe', ctx_size: 4096 }
+      try {
+        await extension.load(model, imported as never, false, false, { onStage: () => {} })
+        expect(invoke).toHaveBeenCalledWith('atomic_core_call', expect.objectContaining({
+          path: '/models/llamacpp-upstream/org/test-model/load',
+          body: expect.objectContaining({
+            exePath: selected,
+            versionBackend: 'custom/llama-server',
+            overrides: imported,
+          }),
+        }))
+        expect(managedProbe).not.toHaveBeenCalled()
+
+        get.mockReturnValue(null)
+        vi.mocked(invoke).mockClear()
+        await extension.load(model, imported as never)
+        expect(invoke).toHaveBeenCalledWith('atomic_core_call', expect.objectContaining({
+          body: { overrides: imported, isEmbedding: false, bypassAutoUnload: false },
+        }))
+      } finally {
+        get.mockReturnValue(null)
+      }
+    })
+
     it('requires an RTX Spark capable core before sending a marked load', async () => {
       extension['ensureCoreIsReady'] = vi.fn().mockResolvedValue(undefined)
       const model = 'org/test-model'

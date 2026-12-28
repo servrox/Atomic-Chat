@@ -79,6 +79,7 @@ import {
 import { basename } from '@tauri-apps/api/path'
 import * as coreRuntime from './adapter/coreRuntime'
 import { LoadCancelTracker, toLoadError } from '../../shared/loadCancel'
+import { readCustomLlamaServer } from '../../shared/customLlamaServer'
 import { isPrismModel } from '../../shared/atomicCoreRuntime'
 import { isDecisionGguf } from '../../shared/decisionGguf'
 import { mirrorLoadedContext } from '../../shared/loadedContext'
@@ -3552,6 +3553,13 @@ export default class llamacpp_upstream_extension extends AIEngine {
         const recipe = (
           overrideSettings as { rtx_spark_recipe?: string } | undefined
         )?.rtx_spark_recipe
+        // The machine-local choice is independent of model overrides and the managed build.
+        const customExecutable = readCustomLlamaServer()
+        if (customExecutable !== null && recipe) {
+          throw new Error(
+            'RTX Spark profiles require the managed backend. Switch to the managed build in Settings.'
+          )
+        }
         if (
           recipe &&
           (await coreRuntime.capabilities(modelId)).rtxSparkRecipe !== recipe
@@ -3562,7 +3570,11 @@ export default class llamacpp_upstream_extension extends AIEngine {
         }
         // ATO-530: a missing engine build is downloaded by the core before
         // anything else can happen, and that wait is worth naming.
-        if (options?.onStage && !(await this.isConfiguredBackendInstalled())) {
+        if (
+          options?.onStage &&
+          customExecutable === null &&
+          !(await this.isConfiguredBackendInstalled())
+        ) {
           options.onStage({ kind: 'installingEngine' })
         }
         this.loadCancel.throwIfCancelled(modelId)
@@ -3579,6 +3591,7 @@ export default class llamacpp_upstream_extension extends AIEngine {
             ...(overrideSettings
               ? { settings: overrideSettings as Record<string, unknown> }
               : {}),
+            ...(customExecutable !== null ? { customExecutable } : {}),
             isEmbedding,
             bypassAutoUnload,
           })

@@ -118,6 +118,8 @@ export interface CoreSettingsSnapshot {
 export interface CoreLoadOptions {
   /** Per-model overrides, the same object the legacy `load()` takes. */
   settings?: Record<string, unknown>
+  /** Explicitly selected local executable, never derived from model settings. */
+  customExecutable?: string
   isEmbedding?: boolean
   bypassAutoUnload?: boolean
 }
@@ -488,6 +490,9 @@ export function createCoreRuntime(provider: CoreProvider, invoke: Invoke) {
       modelPath(modelId, 'load'),
       {
         ...(options.settings ? { overrides: options.settings } : {}),
+        ...(provider === 'llamacpp-upstream' && options.customExecutable !== undefined
+          ? { exePath: options.customExecutable, versionBackend: 'custom/llama-server' }
+          : {}),
         ...(options.isEmbedding !== undefined
           ? { isEmbedding: options.isEmbedding }
           : {}),
