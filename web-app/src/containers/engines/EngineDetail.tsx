@@ -62,6 +62,8 @@ import { AtomicEngineAction } from '@/containers/engines/AtomicEngineAction'
 import { StrataEnginePanel, StrataGpuSetting } from '@/containers/engines/StrataEnginePanel'
 import { SplashEnginePanel } from '@/containers/engines/SplashEnginePanel'
 import { InstalledEngineBuilds } from '@/containers/engines/InstalledEngineBuilds'
+import { CustomLlamaServerSetting } from './CustomLlamaServerSetting'
+import { isPlatformTauri } from '@/lib/platform/utils'
 import Capabilities from '@/containers/Capabilities'
 import {
   ModelSourceBadge,
@@ -2101,6 +2103,13 @@ export function EngineDetail({
                     {t('providers:fastflowlm.nextLoad')}
                   </p>
                 )}
+                {providerName === 'llamacpp-upstream' &&
+                  isPlatformTauri() &&
+                  (IS_WINDOWS || IS_LINUX || IS_MACOS) && (
+                    <CustomLlamaServerSetting
+                      disabled={loadingModels.length > 0 || stoppingModels.length > 0}
+                    />
+                  )}
                 {provider?.settings.map((setting, settingIndex) => {
                   if (
                     providerName === 'atomic-engine' &&

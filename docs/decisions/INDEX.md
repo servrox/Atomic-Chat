@@ -759,3 +759,5 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-12-16** — [Offer pinned NVIDIA recipes on RTX Spark](2026-12-16-rtx-spark.md)
 - **2026-12-17** — [Use installed capacity for RTX Spark onboarding](2026-12-17-rtx-spark-memory.md)
 - **2026-12-24** — [Keep Simple setup copy in the managed model catalog](2026-12-24-onboarding-card-copy.md)
+
+- **2026-12-28** — [Select a trusted local llama-server without replacing managed builds](2026-12-28-custom-llama-server.md)
